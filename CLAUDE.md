@@ -27,8 +27,11 @@ session, GitHub Actions builds the APK, and the phone installs it from a fixed l
   workflow or command fails, search the log there for words from the error before trying fixes. If the template cannot
   be attached, read the local snapshot instead.
 - Recipes: when a task builds a new app or screen, read the category table at the top of RECIPES.md and the recipes
-  of the kinds the app belongs to (a game, an app for an older user...) before planning. After a pattern worked in a
-  real app and would help another app of that kind, add or update a recipe there (RULES §9).
+  of the kinds the app belongs to (a game, an app for an older user...) before planning. Check each recipe's audience
+  field (`קהל`): some were decided for an older user with memory problems and do not fit a regular app. After a
+  pattern worked in a real app and would help another app of that kind, add or update a recipe there (RULES §9).
+  If the app's kind has no category in the table, open one at the end of the task with its first recipes: a row in
+  the category table, a `## <CATEGORY>` section, and its name in RULES §9, in the same commit.
 - Writing: after solving a problem that took more than one try, or finding a method that saves builds or time, add an
   entry or update the existing one in the template's log, following RULES.md: search first, never duplicate, the exact
   error line, no secrets. A failure nobody could explain gets an open entry (RULES §2), not silence. Run
