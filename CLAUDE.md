@@ -17,7 +17,8 @@ session, GitHub Actions builds the APK, and the phone installs it from a fixed l
 ## Lessons log (the template repo is the source)
 - The lessons log (build errors and work methods from every app made from this template, in Hebrew) lives in the
   template repo, https://github.com/stodio-dev/android-app-template: `docs/lessons/LESSONS.md` (index and entries) and
-  `docs/lessons/RULES.md` (format and rules). An app finds the template in `template.repo` in gradle.properties, next
+  `docs/lessons/RULES.md` (format and rules), plus `docs/lessons/RECIPES.md`: know-how by kind of app (games,
+  apps for older users, images, content, network), patterns that worked in real apps (RULES §9). An app finds the template in `template.repo` in gradle.properties, next
   to `template.date` (when the app was made); an older app without them uses `stodio-dev/android-app-template`.
   This repo's own `docs/lessons/` is only a read-only snapshot (its README says from when). If this repo is the
   template itself (`app.id=com.stodio.app`), the log here is the source.
@@ -25,6 +26,9 @@ session, GitHub Actions builds the APK, and the phone installs it from a fixed l
   be asked to approve), clone it into a folder outside this repo, and read the index of its LESSONS.md. When a build,
   workflow or command fails, search the log there for words from the error before trying fixes. If the template cannot
   be attached, read the local snapshot instead.
+- Recipes: when a task builds a new app or screen, read the category table at the top of RECIPES.md and the recipes
+  of the kinds the app belongs to (a game, an app for an older user...) before planning. After a pattern worked in a
+  real app and would help another app of that kind, add or update a recipe there (RULES §9).
 - Writing: after solving a problem that took more than one try, or finding a method that saves builds or time, add an
   entry or update the existing one in the template's log, following RULES.md: search first, never duplicate, the exact
   error line, no secrets. A failure nobody could explain gets an open entry (RULES §2), not silence. Run
