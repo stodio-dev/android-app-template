@@ -17,14 +17,18 @@ grep -rn "^### BUILD-" docs/lessons/
 | BUILD-001 | שיפור | בדיקת קומפילציה בסשן ענן בלי Android SDK | כל האפליקציות, סשן ענן | פעיל |
 | CI-001 | תקלה | הבנייה נכשלת בשלב `Debug keystore`: חסר הסוד | כל האפליקציות | פעיל |
 | SIGN-001 | תקלה | אין את הערך של המפתח המשותף: מפתח חדש, ו־`app.signer` מחושב לפני ה־push | כל האפליקציות | פעיל |
+| API-001 | תקלה | בקשה ארוכה לשרת (AI) נכשלת באמצע כשעוברים לאפליקציה אחרת | אפליקציות רשת, רקע / התראות | לא אומת |
 | UI-001 | תקלה | מספר ויחידה בתוך טקסט עברי מתפצלים: `A (500 mA) 0.500` | כל האפליקציות | לא אומת |
 | UI-002 | תקלה | כותרת בין שני כפתורים נשברת לאות בכל שורה, והשורה העליונה תופסת חצי מסך | כל האפליקציות | פעיל |
 | GFX-001 | שיפור | בדיקת shaders וגאומטריה ב־WebGL של Chromium, בלי טלפון | משחקים / גרפיקה, סשן ענן | פעיל |
 | GFX-002 | שיפור | תצוגה מקדימה של ציור Canvas ב־JDK רגיל (Java2D), בלי טלפון | משחקים / גרפיקה, סשן ענן | פעיל |
 | TEST-001 | שיפור | מודל מדעי: בסיס ידע מתויג ובדיקות `core` שמחזיקות את המודל לערכים המאושרים | משחקים / גרפיקה | פעיל |
+| TEST-002 | שיפור | העברת קוד ממימוש ייחוס: קבצי golden והשוואה מספרית בסבולת | כל האפליקציות | פעיל |
 | PROC-001 | תקלה | `git commit -a` אחרי `new-app.sh` שומר commit בלי קבצי ה־Java | כל האפליקציות | תוקן בתבנית (2d2aa2f, 2026-11-22) |
 | PROC-002 | תקלה | סשן שנפתח על ריפו התבנית עצמו | כל האפליקציות, סשן ענן | פעיל |
 | PROC-003 | תקלה | `cp -r` של worktree: ה־commits בעותק נוחתים במקור | כל האפליקציות, סשן ענן | פעיל |
+| PROC-004 | תקלה | `git push` מדווח `push negotiation failed`, אבל ה־push עבר | כל האפליקציות, סשן ענן | פעיל |
+| PROC-005 | תקלה | שינוי הגדרות ריפו דרך `gh api` נחסם (403): המשתמש משנה ב־Settings | כל האפליקציות, סשן ענן | פעיל |
 
 ---
 
@@ -50,15 +54,23 @@ grep -rn "^### BUILD-" docs/lessons/
     END { print "package " ns ";\npublic final class R {"; for (k in f) printf "  public static final class %s {\n%s  }\n", k, f[k]; print "}" }' > $D/R.java
   javac -nowarn -source 8 -target 8 -encoding UTF-8 -cp $J -d $O/classes $D/R.java $(find app/src/main/java -name '*.java') && echo "compile OK"
   ```
+  כש־`repo1.maven.org` חסום (`CONNECT tunnel failed, response 403`): ה־jar של API 29 (= `minSdk`) מ־GitHub, שה־proxy
+  מתיר. כ־21MB, sha256 `d4ce0daa…b917532`; שאר הפקודות זהות:
+  `J=build/android-29.jar; [ -s $J ] || curl -sSfo $J https://raw.githubusercontent.com/Sable/android-platforms/master/android-29/android.jar`
+  יתרון: הוא תופס קריאה ל־API חדש מ־`minSdk` (`Build.VERSION_CODES.TIRAMISU` ← `cannot find symbol`). חיסרון: גם קריאה
+  שמוגנת ב־`if (Build.VERSION.SDK_INT >= ...)` נכשלת בו; לקוד כזה צריך את `android-all`.
 - **מניעה:** מריצים לפני כל push, אחרי `bash core-tests/run.sh`. מה שהבדיקה **לא** תופסת: קריאה ל־API חדש מ־`minSdk`
   (ה־jar הוא API 35), ממשקים מוסתרים (`@hide`, נמצאים ב־jar), שגיאות ב־`res/` וב־manifest, ושגיאות Gradle/AGP —
   אלה מתגלים רק ב־Actions. בסשן שבו ה־proxy חוסם את `repo1.maven.org` (`curl: (22) The requested URL returned error: 403`)
-  אי אפשר להוריד את ה־jar: לא עוקפים, קוראים את הקוד בעיון ונותנים ל־Actions לתפוס (2026-11-25, `stodio-dev/Game`: עבר בניסיון הראשון). `-source 8` מקבל lambdas, שהתבנית אוסרת: בודקים בנפרד `grep -rn -- "->" app/src/main/java`.
+  משתמשים ב־jar של API 29 מ־GitHub (למעלה). אם גם הוא חסום: קוראים את הקוד בעיון ונותנים ל־Actions לתפוס (2026-11-25, `stodio-dev/Game`: עבר בניסיון הראשון). `-source 8` מקבל lambdas, שהתבנית אוסרת: בודקים בנפרד `grep -rn -- "->" app/src/main/java`.
 - **אומת:** קומפילציה של קוד התבנית הצליחה, ושגיאה מכוונת (`LAYOUT_DIRECTION_RTLX`) נתפסה: `error: cannot find symbol`.
   2026-11-22 · `android-all 15-robolectric-13954326` · JDK 21 מקומי (AGP 8.11.1 ו־Gradle 9.1.0 בקבצים, לא הורצו).
   2026-11-23: משחק שלם (כ־20 מחלקות, OpenGL ES) עבר את הבדיקה ונבנה ב־Actions בניסיון הראשון, בלי שגיאת קומפילציה
   (`stodio-dev/Arrows_Puzzle`, ריצה 45148177699). `AGP 8.11.1 · Gradle 9.1.0 · java 21 · ubuntu-26.04/20261116.202.1`
-- **נצפה:** 2026-11-25 (×3)
+  2026-11-29, jar של API 29 מ־GitHub (Maven חסום באותו סשן): קוד התבנית עבר, השגיאה המכוונת נתפסה, ו־`stodio-dev/StationMaps`
+  (35 קבצים: WebView, שירות חזית, רשת) עבר; אותו jar שימש שם לפני כל push מאז 2026-11-04, וכל הבניות אחרי הראשונה עברו (אחת בוטלה, כי נדחף commit אחריה).
+  JDK 21 מקומי · `AGP 8.11.1 · Gradle 9.1.0` בקבצים
+- **נצפה:** 2026-11-29 (×4)
 
 ## CI
 
@@ -116,6 +128,26 @@ grep -rn "^### BUILD-" docs/lessons/
   שנמחק. `AGP 8.11.1 · Gradle 9.1.0 · java 21 · ubuntu-26.04/20261116.202.1`
 - **ראו גם:** CI-001
 - **נצפה:** 2026-11-23 (×1)
+
+## API
+
+### API-001: בקשה ארוכה לשרת (AI) נכשלת באמצע כשעוברים לאפליקציה אחרת
+- **סוג:** תקלה
+- **חל על:** אפליקציות רשת, רקע / התראות
+- **מצב:** לא אומת
+- **תסמין:** בקשה ל־API של AI (עשרות שניות) נכשלת כשהמשתמש עובר לאפליקציה אחרת בזמן שהיא רצה. ב־OnePlus גם הרשת
+  של האפליקציה נחתכת ברקע.
+- **סיבה:** אנדרואיד מקפיא אפליקציה כמה שניות אחרי שיצאה מהמסך, ו־OnePlus מנתק לה את הרשת.
+- **פתרון:** שירות חזית לכל בקשה. `startForegroundService` כשהבקשה מתחילה (רק כשמסך של האפליקציה גלוי, בתוך
+  `try`/`catch`), `startForeground(id, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)`, `PARTIAL_WAKE_LOCK` עם
+  timeout, ו־`stopForeground(STOP_FOREGROUND_REMOVE)` כשהתשובה הגיעה. במניפסט: `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_DATA_SYNC`, `WAKE_LOCK`, `POST_NOTIFICATIONS`, ו־`<service android:foregroundServiceType="dataSync">`.
+  את הרשאת ההתראות מבקשים פעם אחת, בבקשה הראשונה. תשובה שמגיעה כשאף מסך לא גלוי (מונה ב־`ActivityLifecycleCallbacks`)
+  מקבלת התראה משלה.
+- **מניעה:** כל פעולת רשת שלוקחת יותר מכמה שניות רצה כך מההתחלה.
+- **אומת:** נבנה ב־Actions (2026-11-05, `stodio-dev/StationMaps`, `WorkService.java`, commit `61e976f`). בטלפון: עוד
+  לא דווח שהתקלה נעלמה. `AGP 8.11.1 · Gradle 9.1.0 · java 21`
+- **נצפה:** 2026-11-05 (×1)
 
 ## UI
 
@@ -203,6 +235,20 @@ grep -rn "^### BUILD-" docs/lessons/
   ‎+50 mV בגירוי חזק, קבוע רפרקטורי שלא תאם למודל, שני באגים בלוגיקת השלבים), והבנייה הראשונה עברה. ריצה 45235496704.
 - **נצפה:** 2026-11-23 (×1)
 
+
+### TEST-002: העברת קוד ממימוש ייחוס — קבצי golden והשוואה מספרית בסבולת
+- **סוג:** שיפור
+- **חל על:** כל האפליקציות
+- **מצב:** פעיל
+- **סיבה:** כשמעבירים ל־Java אלגוריתם שיש לו מימוש ייחוס (למשל מחולל SVG ב־Python), הבדל קטן בפורמט או בעיגול
+  שובר את הפלט בשקט, ובטלפון רואים רק "נראה קצת אחרת".
+- **פתרון:** הפלט של מימוש הייחוס נשמר ב־`core-tests/golden/` (סקריפט אחד שמייצר אותם). הבדיקה עוברת על שני הקבצים
+  במקביל: הטקסט בין המספרים חייב להיות זהה, וכל מספר בסבולת `0.1`. בכישלון היא מדפיסה את מספר המספר וכ־60 תווים
+  מסביבו. שינוי בכלל ציור נכנס לשני המימושים, ואז מייצרים מחדש את ה־golden. אם רק ה־Java השתנה והבדיקה נכשלה, ה־Java שגוי.
+- **מניעה:** `bash core-tests/run.sh` לפני כל push. דוגמה חדשה במימוש הייחוס = golden חדש + שורה בבדיקה.
+- **אומת:** `stodio-dev/StationMaps` (`core-tests/src/.../CoreTests.java`, `compareSvg`): 29 קבצי golden, 77 בדיקות עוברות;
+  פלט ה־Java זהה לייחוס בכל 29 הקבצים. 2026-11-29 · JDK 21
+- **נצפה:** 2026-11-29 (×1)
 ## PROC
 
 ### PROC-001: `git commit -a` אחרי `new-app.sh` שומר commit בלי קבצי ה־Java
@@ -249,3 +295,27 @@ grep -rn "^### BUILD-" docs/lessons/
   בדיקה מהירה: `test -f .git && echo "worktree: do not cp -r"`.
 - **אומת:** קרה ב־2026-11-22 בבדיקת `tools/new-app.sh` על עותק; שוחזר כמתואר, ושום דבר לא נדחף.
 - **נצפה:** 2026-11-22 (×1)
+
+### PROC-004: `git push` מדווח `push negotiation failed`, אבל ה־push עבר
+- **סוג:** תקלה
+- **חל על:** כל האפליקציות, סשן ענן
+- **מצב:** פעיל
+- **תסמין:** ה־push הראשון לריפו חדש מסתיים בהודעה `push negotiation failed`, אבל ה־commit כבר נמצא ב־GitHub.
+- **סיבה:** לא ידועה.
+- **פתרון:** לפני ניסיון חוזר בודקים: `git ls-remote origin main`. אם ה־hash שם זהה ל־`git rev-parse HEAD`, ה־push עבר.
+- **מניעה:** לא דוחפים שוב, לא עושים `--force` ולא commit "ריק" לבדיקה: כל commit נוסף מקדם את `versionCode`.
+- **אומת:** 2026-11-11, ה־push הראשון של `stodio-dev/android-app-template` (commit `b59e580`): `ls-remote` הראה את ה־commit.
+- **נצפה:** 2026-11-11 (×1)
+
+### PROC-005: שינוי הגדרות ריפו דרך `gh api` נחסם (403) — המשתמש משנה ב־Settings
+- **סוג:** תקלה
+- **חל על:** כל האפליקציות, סשן ענן
+- **מצב:** פעיל
+- **תסמין:** `gh api -X PATCH repos/<owner>/<repo>` עם `is_template=true` נכשל ב־HTTP 403.
+- **סיבה:** ה־proxy של הסשן דוחה את הבקשה; קריאה מה־API ו־`git push` עוברים.
+- **פתרון:** מבקשים מהמשתמש לשנות בעצמו (למשל Settings ← General ← לסמן Template repository), כמו בסודות (CI-001).
+- **מניעה:** לא מנסים עקיפות; כל הגדרה של ריפו (סודות, Template, ענף ברירת מחדל) היא בקשה למשתמש.
+- **אומת:** 2026-11-11, `stodio-dev/android-app-template`: ה־API החזיר 403; המשתמש סימן Template repository בעצמו, והתבנית
+  שימשה אחר כך ל־Use this template (`stodio-dev/Arrows_Puzzle`).
+- **ראו גם:** CI-001
+- **נצפה:** 2026-11-11 (×1)

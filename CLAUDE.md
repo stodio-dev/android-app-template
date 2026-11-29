@@ -18,7 +18,7 @@ session, GitHub Actions builds the APK, and the phone installs it from a fixed l
 - The lessons log (build errors and work methods from every app made from this template, in Hebrew) lives in the
   template repo, https://github.com/stodio-dev/android-app-template: `docs/lessons/LESSONS.md` (index and entries) and
   `docs/lessons/RULES.md` (format and rules), plus `docs/lessons/RECIPES.md`: know-how by kind of app (games,
-  apps for older users, images, content, network), patterns that worked in real apps (RULES §9). An app finds the template in `template.repo` in gradle.properties, next
+  apps for older users, images, content, network, technical drawings), patterns that worked in real apps (RULES §9). An app finds the template in `template.repo` in gradle.properties, next
   to `template.date` (when the app was made); an older app without them uses `stodio-dev/android-app-template`.
   This repo's own `docs/lessons/` is only a read-only snapshot (its README says from when). If this repo is the
   template itself (`app.id=com.stodio.app`), the log here is the source.
