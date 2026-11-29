@@ -64,6 +64,8 @@ grep -rn "^### BUILD-" docs/lessons/
   (ה־jar הוא API 35), ממשקים מוסתרים (`@hide`, נמצאים ב־jar), שגיאות ב־`res/` וב־manifest, ושגיאות Gradle/AGP —
   אלה מתגלים רק ב־Actions. בסשן שבו ה־proxy חוסם את `repo1.maven.org` (`curl: (22) The requested URL returned error: 403`)
   משתמשים ב־jar של API 29 מ־GitHub (למעלה). אם גם הוא חסום: קוראים את הקוד בעיון ונותנים ל־Actions לתפוס (2026-11-25, `stodio-dev/Game`: עבר בניסיון הראשון). `-source 8` מקבל lambdas, שהתבנית אוסרת: בודקים בנפרד `grep -rn -- "->" app/src/main/java`.
+  לא מסננים את הפלט של `javac` דרך `grep` לפני ה־`&&`: לצינור יש קוד היציאה של `grep`, ו־`compile OK` מודפס גם אחרי
+  `3 errors`. כותבים את הפלט לקובץ, שומרים `rc=$?`, ואז מסננים.
 - **אומת:** קומפילציה של קוד התבנית הצליחה, ושגיאה מכוונת (`LAYOUT_DIRECTION_RTLX`) נתפסה: `error: cannot find symbol`.
   2026-11-22 · `android-all 15-robolectric-13954326` · JDK 21 מקומי (AGP 8.11.1 ו־Gradle 9.1.0 בקבצים, לא הורצו).
   2026-11-23: משחק שלם (כ־20 מחלקות, OpenGL ES) עבר את הבדיקה ונבנה ב־Actions בניסיון הראשון, בלי שגיאת קומפילציה
@@ -71,7 +73,7 @@ grep -rn "^### BUILD-" docs/lessons/
   2026-11-29, jar של API 29 מ־GitHub (Maven חסום באותו סשן): קוד התבנית עבר, השגיאה המכוונת נתפסה, ו־`stodio-dev/StationMaps`
   (35 קבצים: WebView, שירות חזית, רשת) עבר; אותו jar שימש שם לפני כל push מאז 2026-11-04, וכל הבניות אחרי הראשונה עברו (אחת בוטלה, כי נדחף commit אחריה).
   JDK 21 מקומי · `AGP 8.11.1 · Gradle 9.1.0` בקבצים
-- **נצפה:** 2026-11-29 (×4)
+- **נצפה:** 2026-11-29 (×5)
 
 ## CI
 
