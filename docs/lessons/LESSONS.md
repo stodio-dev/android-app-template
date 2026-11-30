@@ -28,8 +28,9 @@ grep -rn "^### BUILD-" docs/lessons/
 | PROC-002 | תקלה | סשן שנפתח על ריפו התבנית עצמו | כל האפליקציות, סשן ענן | פעיל |
 | PROC-003 | תקלה | `cp -r` של worktree: ה־commits בעותק נוחתים במקור | כל האפליקציות, סשן ענן | פעיל |
 | PROC-004 | תקלה | `git push` מדווח `push negotiation failed`, אבל ה־push עבר | כל האפליקציות, סשן ענן | פעיל |
-| PROC-005 | תקלה | שינוי הגדרות ריפו דרך `gh api` נחסם (403): המשתמש משנה ב־Settings | כל האפליקציות, סשן ענן | פעיל |
+| PROC-005 | תקלה | שינוי הגדרות ריפו או יצירת ריפו דרך `gh api` נחסמים (403): המשתמש עושה ב־GitHub | כל האפליקציות, סשן ענן | פעיל |
 | PROC-006 | שיפור | אפליקציה מלפני התבנית: מיישרים אותה בריפו הקיים, לא ב־Use this template | כל האפליקציות | פעיל |
+| PROC-007 | תקלה | הורדה מ־HuggingFace נחסמת (403): קולות Piper מ־GitHub, ואין תמלול whisper | סשן ענן, מצלמה / מדיה | פעיל |
 
 ---
 
@@ -310,18 +311,21 @@ grep -rn "^### BUILD-" docs/lessons/
 - **אומת:** 2026-11-11, ה־push הראשון של `stodio-dev/android-app-template` (commit `b59e580`): `ls-remote` הראה את ה־commit.
 - **נצפה:** 2026-11-11 (×1)
 
-### PROC-005: שינוי הגדרות ריפו דרך `gh api` נחסם (403) — המשתמש משנה ב־Settings
+### PROC-005: שינוי הגדרות ריפו או יצירת ריפו דרך `gh api` נחסמים (403) — המשתמש עושה ב־GitHub
 - **סוג:** תקלה
 - **חל על:** כל האפליקציות, סשן ענן
 - **מצב:** פעיל
 - **תסמין:** `gh api -X PATCH repos/<owner>/<repo>` עם `is_template=true` נכשל ב־HTTP 403.
+  גם יצירת ריפו: `gh api user/repos -X POST` נכשל ב־`Resource not accessible by integration (HTTP 403)`.
 - **סיבה:** ה־proxy של הסשן דוחה את הבקשה; קריאה מה־API ו־`git push` עוברים.
 - **פתרון:** מבקשים מהמשתמש לשנות בעצמו (למשל Settings ← General ← לסמן Template repository), כמו בסודות (CI-001).
-- **מניעה:** לא מנסים עקיפות; כל הגדרה של ריפו (סודות, Template, ענף ברירת מחדל) היא בקשה למשתמש.
+- **מניעה:** לא מנסים עקיפות; כל הגדרה של ריפו (סודות, Template, ענף ברירת מחדל) וגם ריפו חדש הם בקשה למשתמש.
+  לריפו חדש: מבקשים ריפו פרטי וריק (בלי README), ממשיכים לבנות ב־git מקומי, ואחרי שנפתח: `add_repo`, `git remote add`, `push`.
 - **אומת:** 2026-11-11, `stodio-dev/android-app-template`: ה־API החזיר 403; המשתמש סימן Template repository בעצמו, והתבנית
   שימשה אחר כך ל־Use this template (`stodio-dev/Arrows_Puzzle`).
+  2026-11-30, `stodio-dev/video-tools`: יצירת הריפו נחסמה; המשתמש פתח אותו, וה־push מהעותק המקומי עבר.
 - **ראו גם:** CI-001
-- **נצפה:** 2026-11-11 (×1)
+- **נצפה:** 2026-11-30 (×2)
 
 ### PROC-006: אפליקציה מלפני התבנית — מיישרים אותה בריפו הקיים, לא ב־Use this template
 - **סוג:** שיפור
@@ -338,3 +342,17 @@ grep -rn "^### BUILD-" docs/lessons/
 - **אומת:** 2026-11-29, `stodio-dev/StationMaps` (commit `fa01b6e`, ריצה 46282123070): כל השלבים עברו בניסיון הראשון,
   החותם נשאר `3db502…`, ה־APK באותו קישור (build 16). `AGP 8.11.1 · Gradle 9.1.0 · java 21 · ubuntu-26.04/20261122.9.1`
 - **נצפה:** 2026-11-29 (×1)
+
+### PROC-007: הורדה מ־HuggingFace נחסמת (403) — קולות Piper מ־GitHub, ואין תמלול whisper
+- **סוג:** תקלה
+- **חל על:** סשן ענן, מצלמה / מדיה
+- **מצב:** פעיל
+- **תסמין:** הורדת מודל של `faster-whisper` או קול של Piper מ־`huggingface.co` נכשלת ב־`403 Forbidden` מה־proxy.
+- **סיבה:** ה־proxy של הסשן לא מתיר את huggingface.co; GitHub ו־PyPI מותרים.
+- **פתרון:** `pip install --break-system-packages piper-tts`, והקולות מה־release של Piper ב־GitHub:
+  `curl -sSfL -o v.tgz https://github.com/rhasspy/piper/releases/download/v0.0.2/voice-en-us-lessac-medium.tar.gz`
+  (גם `en-us-amy-low`; אין שם קול בעברית). לניתוח סרטון קיים בלי whisper: OCR על הכתוביות השרופות בפריימים.
+- **מניעה:** בכלי שצריך מודל, מחפשים קודם עותק ב־GitHub release או ב־PyPI. סקריפט התקנה מוכן: `tools/setup.sh` ב־`stodio-dev/video-tools`.
+- **אומת:** 2026-11-30, `stodio-dev/video-tools`: שני הקולות ירדו מ־GitHub, וסרטון הבדיקה נוצר עם קריינות.
+- **ראו גם:** R-MEDIA-002
+- **נצפה:** 2026-11-30 (×1)
