@@ -64,7 +64,8 @@ grep -rn "^### BUILD-" docs/lessons/
 - **מניעה:** מריצים לפני כל push, אחרי `bash core-tests/run.sh`. מה שהבדיקה **לא** תופסת: קריאה ל־API חדש מ־`minSdk`
   (ה־jar הוא API 35), ממשקים מוסתרים (`@hide`, נמצאים ב־jar), שגיאות ב־`res/` וב־manifest, ושגיאות Gradle/AGP —
   אלה מתגלים רק ב־Actions. בסשן שבו ה־proxy חוסם את `repo1.maven.org` (`curl: (22) The requested URL returned error: 403`)
-  משתמשים ב־jar של API 29 מ־GitHub (למעלה). אם גם הוא חסום: קוראים את הקוד בעיון ונותנים ל־Actions לתפוס (2026-11-25, `stodio-dev/Game`: עבר בניסיון הראשון). `-source 8` מקבל lambdas, שהתבנית אוסרת: בודקים בנפרד `grep -rn -- "->" app/src/main/java`.
+  משתמשים ב־jar של API 29 מ־GitHub (למעלה). כך גם כש־Maven מגביל קצב (`curl: (22) The requested URL returned error: 429`).
+  אם גם הוא חסום: קוראים את הקוד בעיון ונותנים ל־Actions לתפוס (2026-11-25, `stodio-dev/Game`: עבר בניסיון הראשון). `-source 8` מקבל lambdas, שהתבנית אוסרת: בודקים בנפרד `grep -rn -- "->" app/src/main/java`.
   לא מסננים את הפלט של `javac` דרך `grep` לפני ה־`&&`: לצינור יש קוד היציאה של `grep`, ו־`compile OK` מודפס גם אחרי
   `3 errors`. כותבים את הפלט לקובץ, שומרים `rc=$?`, ואז מסננים.
 - **אומת:** קומפילציה של קוד התבנית הצליחה, ושגיאה מכוונת (`LAYOUT_DIRECTION_RTLX`) נתפסה: `error: cannot find symbol`.
@@ -74,7 +75,9 @@ grep -rn "^### BUILD-" docs/lessons/
   2026-11-29, jar של API 29 מ־GitHub (Maven חסום באותו סשן): קוד התבנית עבר, השגיאה המכוונת נתפסה, ו־`stodio-dev/StationMaps`
   (35 קבצים: WebView, שירות חזית, רשת) עבר; אותו jar שימש שם לפני כל push מאז 2026-11-04, וכל הבניות אחרי הראשונה עברו (אחת בוטלה, כי נדחף commit אחריה).
   JDK 21 מקומי · `AGP 8.11.1 · Gradle 9.1.0` בקבצים
-- **נצפה:** 2026-11-29 (×5)
+  2026-12-03, `stodio-dev/StationMaps`: Maven החזיר 429, וה־jar של API 29 מ־GitHub עבד: האפליקציה (39 קבצים, עם
+  View מונפש, `Picture`, `PathMeasure` ו־`saveLayerAlpha`) עברה את הבדיקה.
+- **נצפה:** 2026-12-03 (×6)
 
 ## CI
 
@@ -216,12 +219,20 @@ grep -rn "^### BUILD-" docs/lessons/
   מקמפלים אותם יחד עם קובץ ה־View האמיתי ו־`core`, ותוכנית קטנה מציירת PNG במידות המסך (dp × density) ומעבירה
   נגיעות דרך `onTouchEvent` של ה־View. Java2D מסדר עברית ו־bidi, כך שגם טקסט מעורב נבדק. View שתלוי ב־`Activity`
   או ב־`R` לא נכנס: משאירים את הציור במחלקה בלי תלויות כאלה.
+  אנימציה שהיא פונקציה של הזמן נבדקת בפריימים בזמנים שבוחרים (באמצע כל שלב, בסופו), ואפשר להריץ גם את ייצוא ה־GIF
+  האמיתי. מה שנדרש לזה ב־stubs: `Picture` שמקליט את הקריאות (עם עותקים של ה־Paint וה־Path) ומנגן אותן ב־`drawPicture`;
+  `PathMeasure` על קווי מתאר משוטחים (`getPathIterator(null, 0.2)`: `getLength`, `nextContour`, `getSegment`,
+  `getPosTan`); `saveLayerAlpha` כ־`BufferedImage` נפרד שה־`restore` מניח בשקיפות; `clipRect` שנשמר ב־`save`;
+  `Bitmap.getPixels`. `drawColor` ממלא את כל ה־clip, כמו באנדרואיד (GFX-003).
 - **מניעה:** לפני push של שינוי בציור מרנדרים כל שלב ומצב שהשינוי נוגע בו, ומרכיבים לוח אחד (PIL) לבדיקה במבט.
-  לא נבדק כך: הגופן של אנדרואיד (רוחב הטקסט בקירוב), אנימציה בזמן אמת, ביצועים.
+  לא נבדק כך: הגופן של אנדרואיד (רוחב הטקסט בקירוב), תזמון בזמן אמת, ביצועים.
 - **אומת:** הגרסה הקודמת צוירה כמו בצילום המסך מהטלפון (נורה ותווית חתוכות בקצה, תווית הסוללה חסרה), והתיקון נבדק
   בתצוגה לפני ה־build. מימוש: `tools/canvas-preview/` ב־`stodio-dev/Play_Study`. 2026-11-24 · JDK 21
-- **ראו גם:** GFX-001, UI-001
-- **נצפה:** 2026-11-24 (×1)
+  2026-12-03, `stodio-dev/StationMaps` (`tools/canvas-preview/run.sh <spec> <dir>`): הקוד האמיתי של `Render`, `Scene` ו־`GifExport`
+  צייר את הדגמת השלבים ואת ה־GIF. בפריימים נמצאו שני דברים לתקן לפני ה־build: הקווים הזורמים על כבל מסומן עברו
+  מעל התווית שלו, וכבלים מעומעמים נראו בשכבות (כל קו בשקיפות משלו) עד שעברו ל־`saveLayerAlpha` אחד.
+- **ראו גם:** GFX-001, GFX-003, UI-001
+- **נצפה:** 2026-12-03 (×2)
 
 
 ### GFX-003: `Canvas.drawColor` אחרי `translate` צובע את כל ה־Bitmap: תאי atlas נמחקים זה על ידי זה
