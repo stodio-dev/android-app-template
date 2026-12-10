@@ -25,6 +25,7 @@ grep -rn "^### BUILD-" docs/lessons/
 | GFX-003 | תקלה | `Canvas.drawColor` אחרי `translate` צובע את כל ה־Bitmap: תאי atlas נמחקים זה על ידי זה | משחקים / גרפיקה | פעיל |
 | TEST-001 | שיפור | מודל מדעי: בסיס ידע מתויג ובדיקות `core` שמחזיקות את המודל לערכים המאושרים | משחקים / גרפיקה | פעיל |
 | TEST-002 | שיפור | העברת קוד ממימוש ייחוס: קבצי golden והשוואה מספרית בסבולת | כל האפליקציות | פעיל |
+| JAVA-001 | תקלה | קריאה ל־`run(...)` של המחלקה מתוך `new Runnable() {}`: `method run in class <anonymous Runnable> cannot be applied` | כל האפליקציות | פעיל |
 | PROC-001 | תקלה | `git commit -a` אחרי `new-app.sh` שומר commit בלי קבצי ה־Java | כל האפליקציות | תוקן בתבנית (2d2aa2f, 2026-11-22) |
 | PROC-002 | תקלה | סשן שנפתח על ריפו התבנית עצמו | כל האפליקציות, סשן ענן | פעיל |
 | PROC-003 | תקלה | `cp -r` של worktree: ה־commits בעותק נוחתים במקור | כל האפליקציות, סשן ענן | פעיל |
@@ -61,6 +62,10 @@ grep -rn "^### BUILD-" docs/lessons/
   `J=build/android-29.jar; [ -s $J ] || curl -sSfo $J https://raw.githubusercontent.com/Sable/android-platforms/master/android-29/android.jar`
   יתרון: הוא תופס קריאה ל־API חדש מ־`minSdk` (`Build.VERSION_CODES.TIRAMISU` ← `cannot find symbol`). חיסרון: גם קריאה
   שמוגנת ב־`if (Build.VERSION.SDK_INT >= ...)` נכשלת בו; לקוד כזה צריך את `android-all`.
+  באותו ריפו יש גם API 35 (כ־27MB, sha256 `4566663c…b32e619b`), תחליף ל־`android-all` כשגם Maven חסום:
+  `J=build/android-35.jar; [ -s $J ] || curl -sSfo $J https://raw.githubusercontent.com/Sable/android-platforms/master/android-35/android.jar`.
+  קוד עם קריאות מוגנות ל־API 30+ עובר בו. אחריו מריצים את אותה פקודה מול ה־jar של API 29: כל `cannot find symbol` שם
+  הוא קריאה חדשה מ־`minSdk`, ובודקים שכל אחת מהן בתוך `if (Build.VERSION.SDK_INT >= ...)`.
 - **מניעה:** מריצים לפני כל push, אחרי `bash core-tests/run.sh`. מה שהבדיקה **לא** תופסת: קריאה ל־API חדש מ־`minSdk`
   (ה־jar הוא API 35), ממשקים מוסתרים (`@hide`, נמצאים ב־jar), שגיאות ב־`res/` וב־manifest, ושגיאות Gradle/AGP —
   אלה מתגלים רק ב־Actions. בסשן שבו ה־proxy חוסם את `repo1.maven.org` (`curl: (22) The requested URL returned error: 403`)
@@ -77,7 +82,10 @@ grep -rn "^### BUILD-" docs/lessons/
   JDK 21 מקומי · `AGP 8.11.1 · Gradle 9.1.0` בקבצים
   2026-12-03, `stodio-dev/StationMaps`: Maven החזיר 429, וה־jar של API 29 מ־GitHub עבד: האפליקציה (39 קבצים, עם
   View מונפש, `Picture`, `PathMeasure` ו־`saveLayerAlpha`) עברה את הבדיקה.
-- **נצפה:** 2026-12-03 (×6)
+  2026-12-10, `stodio-dev/avatar-3d`: Maven החזיר 429; ה־jar של API 35 מ־GitHub קימפל את האפליקציה (8 קבצים: WebView,
+  `TextToSpeech`, `SpeechRecognizer`, `BiometricPrompt` עם AndroidKeyStore, insets של API 30), תפס שגיאה אמיתית (JAVA-001),
+  וה־jar של API 29 מנה 16 קריאות חדשות מ־`minSdk`, כולן מוגנות. JDK 21 מקומי · `AGP 8.11.1 · Gradle 9.1.0` בקבצים
+- **נצפה:** 2026-12-10 (×7)
 
 ## CI
 
@@ -105,7 +113,9 @@ grep -rn "^### BUILD-" docs/lessons/
   `AGP 8.11.1 · Gradle 9.1.0 · java 21 · ubuntu-26.04/20261116.202.1`
 - **ראו גם:** PROC-002
   2026-11-25 (`stodio-dev/Game`): ריצת ה־`Initial commit` נכשלה כאן, הסוד נוסף אחריה, וה־push הראשון נבנה בהצלחה.
-- **נצפה:** 2026-11-25 (×4)
+  2026-12-10 (`stodio-dev/avatar-3d`): שוב נדחף בלי לבדוק את ריצת ה־`Initial commit` (ריצה 48636407578, נכשלה כאן),
+  וגם ה־push נכשל כאן (ריצה 48636892321). הבקשה מהמשתמש להוסיף את הסוד נשלחה לפני כן, אבל לא חיכינו לאישור.
+- **נצפה:** 2026-12-10 (×5)
 
 ## SIGN
 
@@ -135,6 +145,21 @@ grep -rn "^### BUILD-" docs/lessons/
   שנמחק. `AGP 8.11.1 · Gradle 9.1.0 · java 21 · ubuntu-26.04/20261116.202.1`
 - **ראו גם:** CI-001
 - **נצפה:** 2026-11-23 (×1)
+
+## JAVA
+
+### JAVA-001: קריאה ל־`run(...)` של המחלקה מתוך `new Runnable() {}`: `method run in class <anonymous Runnable> cannot be applied`
+- **סוג:** תקלה
+- **חל על:** כל האפליקציות
+- **מצב:** פעיל
+- **תסמין:** `error: method run in class <anonymous Runnable> cannot be applied to given types;` עם
+  `required: no arguments`, על קריאה לשיטה סטטית `run(a, b, ...)` של המחלקה החיצונית.
+- **סיבה:** ב־Java שם שיטה נמצא קודם במחלקה הפנימית ביותר. ל־`Runnable` האנונימי יש `run()`, ולכן החיפוש נעצר שם ולא
+  מגיע לשיטות של המחלקה החיצונית באותו שם, גם כשהפרמטרים שונים. אותו דבר עם `onClick`, `call`, `onReceive` וכו'.
+- **פתרון:** לשנות את שם השיטה החיצונית (`stream(...)` במקום `run(...)`), או לקרוא לה במפורש: `Outer.run(...)`.
+- **מניעה:** התבנית אוסרת lambdas, ולכן יש הרבה מחלקות אנונימיות: לא נותנים לשיטות עזר שמות של שיטות ממשק נפוצות.
+- **אומת:** בדיקת הקומפילציה (BUILD-001) תפסה את השגיאה, ואחרי שינוי השם עברה. 2026-12-10, `stodio-dev/avatar-3d`, `Ai.java`.
+- **נצפה:** 2026-12-10 (×1)
 
 ## API
 
