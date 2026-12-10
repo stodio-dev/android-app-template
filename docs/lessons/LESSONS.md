@@ -96,6 +96,8 @@ grep -rn "^### BUILD-" docs/lessons/
 - **תסמין:** ריצת `build` ב־Actions נכשלת תוך שניות בשלב `Debug keystore`, וכל השלבים אחריו `skipped` (אין APK ואין
   release): `::error::The DEBUG_KEYSTORE_B64 secret is missing (Settings > Secrets and variables > Actions)`. מאז
   `d120a28`: `::error::The DEBUG_KEYSTORE_B64 secret is missing. Add it at <url> (...), then re-run this job.`
+  וריאנט: הסוד קיים אבל הערך שהודבק שבור (חלקי, או עם תוספת כמו מירכאות או `NAME=`), והשלב נכשל ב־
+  `base64: error: invalid input`. הפתרון: המשתמש עורך את הסוד ומדביק מחדש את הערך המלא בלי תוספות, ומריצים שוב.
 - **סיבה:** "Use this template" לא מעתיק סודות. כל ריפו חדש צריך את הסוד בעצמו, וגם לריפו התבנית אין אותו. החשבון
   `<owner>` הוא חשבון אישי ולא ארגון, ולכן אין סוד Actions משותף לכל הריפואים.
 - **פתרון:** המשתמש מוסיף בריפו: Settings ← Secrets and variables ← Actions ← New repository secret, בשם
@@ -115,7 +117,9 @@ grep -rn "^### BUILD-" docs/lessons/
   2026-11-25 (`stodio-dev/Game`): ריצת ה־`Initial commit` נכשלה כאן, הסוד נוסף אחריה, וה־push הראשון נבנה בהצלחה.
   2026-12-10 (`stodio-dev/avatar-3d`): שוב נדחף בלי לבדוק את ריצת ה־`Initial commit` (ריצה 48636407578, נכשלה כאן),
   וגם ה־push נכשל כאן (ריצה 48636892321). הבקשה מהמשתמש להוסיף את הסוד נשלחה לפני כן, אבל לא חיכינו לאישור.
-- **נצפה:** 2026-12-10 (×5)
+  אחרי שהסוד נוסף, ניסיון 2 של אותה ריצה נכשל ב־`base64: error: invalid input` (ערך שבור). המשתמש הדביק מחדש,
+  וניסיון 3 עבר כולל `Check signature` ו־release.
+- **נצפה:** 2026-12-10 (×6)
 
 ## SIGN
 
