@@ -1,0 +1,87 @@
+# Runs the app on emulators (Android 10 and 14) and keeps screenshots, the report and logcat as artifacts. By hand
+# (Actions > device-test > Run workflow, or: gh workflow run device-test.yml): it takes about 6 minutes, so not on
+# every push. Needs no secrets. What it does on the device: app/src/androidTest/.../DeviceCheck.java.
+# Optional, when the app has them:
+#   tools/device-test/prepare.sh   before the build, e.g. makes test files in app/src/androidTest/assets
+#   tools/device-test/verify.sh    after the test, gets the folder with everything pulled from the device
+#   app.pull in gradle.properties  more device folders to pull, separated by spaces, e.g. /sdcard/Movies/MyApp
+name: device-test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 34]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare
+        run: |
+          mkdir -p out
+          prop() { sed -n "s/^$1=//p" gradle.properties | tr -d '\r'; }
+          echo "APP_ID=$(prop app.id)" >> "$GITHUB_ENV"
+          echo "PULL=$(prop app.pull)" >> "$GITHUB_ENV"
+          echo "RUNNER=$(sed -n "s/.*testInstrumentationRunner '\(.*\)'.*/\1/p" app/build.gradle)" >> "$GITHUB_ENV"
+          if [ -f tools/device-test/prepare.sh ]; then bash tools/device-test/prepare.sh; fi
+
+      - name: Build
+        run: |
+          bash core-tests/run.sh
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
+
+      - name: Emulator
+        env:
+          IMAGE: system-images;android-${{ matrix.api }};default;x86_64
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          T="$ANDROID_HOME/cmdline-tools/latest/bin"
+          # avdmanager and the emulator look in different default folders on the runner (docs/lessons CI-002)
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          yes | "$T/sdkmanager" emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$T/avdmanager" create avd -n t -k "$IMAGE" -d pixel_5
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > out/emulator.log 2>&1 &
+          PID=$!; sleep 15; kill -0 $PID || { cat out/emulator.log; exit 1; }
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -50 out/emulator.log; exit 1; }
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+
+      - name: Test
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb install -g app/build/outputs/apk/debug/app-debug.apk
+          adb install -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb logcat -c
+          timeout 1200 adb shell am instrument -w "$APP_ID.test/$RUNNER" | tee out/report.txt || true
+          adb pull "/sdcard/Android/data/$APP_ID/files" out/screens || true
+          for p in $PULL; do adb pull "$p" "out/$(echo "${p#/sdcard/}" | tr / _)" || true; done
+          adb logcat -d > out/logcat.txt
+          if [ -f tools/device-test/verify.sh ]; then bash tools/device-test/verify.sh out | tee out/verify.txt; fi
+          grep -q 'DEVICE OK' out/report.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-test-api${{ matrix.api }}
+          path: out
+          retention-days: 7

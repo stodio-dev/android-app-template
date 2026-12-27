@@ -36,6 +36,7 @@ move() {  # $1 = source root holding com/stodio/app
 }
 move app/src/main/java
 move core-tests/src
+if [ -d app/src/androidTest/java/com/stodio/app ]; then move app/src/androidTest/java; fi
 
 esc_old=${old//./\\.}
 grep -rl "$old" app core-tests | while read -r f; do
@@ -75,4 +76,4 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   git add -A app core-tests gradle.properties settings.gradle docs/lessons
 fi
 echo "done: $name ($pkg), APK $apk.apk"
-echo "now: bash core-tests/run.sh, then commit and push to main"
+echo "now: bash tools/check.sh, then commit and push to main"

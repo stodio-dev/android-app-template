@@ -45,7 +45,10 @@ grep -rn "^### BUILD-" docs/lessons/
 - **מצב:** פעיל
 - **סיבה:** בסשן ענן אין Android SDK, ולכן `./gradlew assembleDebug` נכשל. שגיאות קומפילציה מתגלות רק אחרי כמה
   דקות ב־Actions — ובריפו בלי הסוד `DEBUG_KEYSTORE_B64` (ראו CI-001) לא מתגלות בכלל.
-- **פתרון:** מקמפלים מול `android-all` של Robolectric (כל מחלקות המערכת של אנדרואיד 15, מ־Maven Central) עם מחלקת
+- **פתרון:** `bash tools/check.sh` (בתבנית מאז 2026-12-27): `core-tests`, קומפילציה מול API 35, רשימת הקריאות החדשות
+  מ־`minSdk`, ובדיקת lambdas. מוריד לבד JDK ו־jars ל־`~/.cache/android-app-tools`. אפליקציה ישנה יותר: מעתיקים את הקובץ
+  מהתבנית כמו שהוא. מה שהוא עושה, ולהרצה ידנית:
+  מקמפלים מול `android-all` של Robolectric (כל מחלקות המערכת של אנדרואיד 15, מ־Maven Central) עם מחלקת
   `R` מדומה שנבנית מהשימושים בקוד. מריצים משורש הריפו; הקבצים נשמרים ב־`build/` (לא נכנס ל־git). הורדה ראשונה
   כ־186MB, ואחריה הבדיקה לוקחת כשנייה:
   ```bash
@@ -339,6 +342,9 @@ grep -rn "^### BUILD-" docs/lessons/
   הבדיקה היא מחלקה אחת שיורשת מ־`android.app.Instrumentation` ב־`app/src/androidTest` (`testInstrumentationRunner`), באותה
   חבילה כמו האפליקציה, ומריצה את הקוד האמיתי. מסכים: `startActivitySync`, לחיצה לפי טקסט הכפתור, ו־
   `getUiAutomation().takeScreenshot()`. הקבצים יוצאים ב־`adb pull` ונבדקים מחוץ לאמולטור, וצילומי המסך עולים כ־artifact.
+  בתבנית מאז 2026-12-27: `device-test.yml` ו־`DeviceCheck.java` בסיסיים (פתיחת המסך הראשון, קריסה, צילומים); מוסיפים
+  בדיקות ב־`app()`, ולפי הצורך `tools/device-test/prepare.sh` ו־`verify.sh`. אפליקציה ישנה יותר: מעתיקים את שני הקבצים,
+  מתקנים את שם החבילה ומוסיפים `testInstrumentationRunner` ב־`app/build.gradle`.
 - **מניעה:** מריצים אחרי שינוי במנוע או במסכים, לפני שנותנים גרסה למשתמש. ריפו בלי הסוד: דוחפים עם `[skip ci]` (CI-001).
   לא נבדק כך: מקודדי החומרה, HDR וביצועים של טלפון אמיתי.
 - **אומת:** `stodio-dev/Video_Edit`: הריצה הראשונה שעלתה (52099692020) גילתה שלוש תקלות אמיתיות במנוע ובמסכים; אחרי התיקון

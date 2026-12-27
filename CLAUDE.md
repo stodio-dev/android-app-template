@@ -44,10 +44,14 @@ session, GitHub Actions builds the APK, and the phone installs it from a fixed l
   (template, APP.md or PENDING.md).
 
 ## Cloud sessions (Claude Code on the web, from the phone)
-- There is no Android SDK there, so `gradlew assembleDebug` fails; do not try. Run `bash core-tests/run.sh`
-  (plain JDK) before pushing, and read the code you changed carefully: compile errors only show up in Actions.
-  To catch them earlier, compile the sources against an Android framework jar with a stub `R` class: the commands
-  are in the lessons log, BUILD-001.
+- There is no Android SDK there, so `gradlew assembleDebug` fails; do not try. Run `bash tools/check.sh`
+  before pushing: core tests, a compile of all sources against the Android framework classes, and the no-lambda rule
+  (it downloads a JDK if there is none; details in the lessons log, BUILD-001). Errors in `res/`, the manifest or
+  Gradle still show up only in Actions.
+- The emulator test, `gh workflow run device-test.yml` (Android 10 and 14, about 6 minutes, needs no secret): opens the
+  app, fails on a crash, and keeps screenshots; download them with `gh run download` and look at them. Run it after a
+  change to screens or Android code, before giving the user a version. Add the app's own checks to `DeviceCheck.java`
+  (`app/src/androidTest`). It does not cover real hardware: codecs, camera, sensors, speed.
 - Push straight to `main` unless the user asks for a branch. `.github/workflows/build.yml` then runs the core
   tests, builds the debug APK and replaces the `latest` release:
   `https://github.com/<owner>/<repo>/releases/download/latest/<app.apk>.apk` (`app.apk` in gradle.properties).

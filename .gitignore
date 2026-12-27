@@ -5,6 +5,8 @@ local.properties
 .idea/
 *.iml
 captures/
+# made by tools/device-test/prepare.sh
+app/src/androidTest/assets/
 *.apk
 *.aab
 

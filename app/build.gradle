@@ -24,6 +24,8 @@ android {
         targetSdk 34       // 35+ forces edge-to-edge; bump when the screens handle insets
         versionCode commitCount
         versionName project.property('app.version')
+        // the emulator test (.github/workflows/device-test.yml); not part of the APK
+        testInstrumentationRunner 'com.stodio.app.DeviceCheck'
     }
 
     // APP_DEBUG_KEYSTORE names the shared debug keystore (CI decodes it from the DEBUG_KEYSTORE_B64 secret; on a PC
