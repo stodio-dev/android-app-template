@@ -50,7 +50,7 @@ grep -rhoE '(^|[^.A-Za-z0-9_])R\.[a-z]+\.[A-Za-z0-9_]+' "${src[@]}" | sed 's/^[^
 
 compile() {  # $1 = framework jar, $2 = log
   rm -rf "$OUT/classes"; mkdir -p "$OUT/classes"
-  javac -nowarn -Xlint:-options -Xmaxerrs 1000 -source 8 -target 8 -encoding UTF-8 -cp "$1" -d "$OUT/classes" "$OUT/stub/R.java" "@$OUT/files" > "$2" 2>&1
+  javac -nowarn -Xlint:-options -Xmaxerrs 1000 -source 8 -target 8 -encoding UTF-8 -cp "$1:app/libs/*" -d "$OUT/classes" "$OUT/stub/R.java" "@$OUT/files" > "$2" 2>&1
 }
 
 GH=https://raw.githubusercontent.com/Sable/android-platforms/master

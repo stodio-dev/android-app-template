@@ -95,7 +95,8 @@ public final class DeviceCheck extends Instrumentation {
         runOnMainSync(new Runnable() {
             @Override public void run() {
                 View v = find(a.getWindow().getDecorView(), text);
-                ok[0] = v != null && v.performClick();
+                ok[0] = v != null;
+                if (v != null) v.performClick();            // its answer is false for a radio button, even when it worked
             }
         });
         say(ok[0], "click " + text);
